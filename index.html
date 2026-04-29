@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TDA Inspections — Availability Portal</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.12);
+    --border-med: rgba(0,0,0,0.2);
+    --text: #1a1a1a;
+    --text-muted: #666;
+    --text-faint: #aaa;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --blue-mid: #85B7EB;
+    --green-bg: #EAF3DE;
+    --green-text: #3B6D11;
+    --green-border: #639922;
+    --danger-bg: #FCEBEB;
+    --danger-text: #A32D2D;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.5; }
+  .nav { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 0 1.5rem; display: flex; align-items: center; height: 54px; position: sticky; top: 0; z-index: 100; }
+  .nav-logo { font-size: 16px; font-weight: 600; color: var(--text); margin-right: 2rem; letter-spacing: -0.01em; }
+  .nav-logo span { color: var(--blue); }
+  .tab { padding: 0 1rem; height: 54px; display: flex; align-items: center; font-size: 13px; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; user-select: none; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--blue); border-bottom: 2px solid var(--blue); font-weight: 500; }
+  .content { padding: 2rem 1.5rem; max-width: 900px; margin: 0 auto; }
+  .section-title { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 0.25rem; }
+  .section-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 1.5rem; }
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1rem; }
+  .form-label { font-size: 12px; color: var(--text-muted); margin-bottom: 5px; display: block; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  select, input[type="time"], input[type="text"] { height: 38px; padding: 0 10px; font-size: 14px; border-radius: var(--radius); border: 0.5px solid var(--border-med); background: var(--bg); color: var(--text); width: 100%; font-family: inherit; transition: border-color 0.15s; }
+  select:focus, input:focus { outline: none; border-color: var(--blue); }
+  textarea { padding: 8px 10px; font-size: 14px; border-radius: var(--radius); border: 0.5px solid var(--border-med); background: var(--bg); color: var(--text); width: 100%; font-family: inherit; resize: vertical; transition: border-color 0.15s; }
+  textarea:focus { outline: none; border-color: var(--blue); }
+  .fortnight-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 1.25rem 0 0.75rem; }
+  .cal-grid { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-bottom: 1rem; }
+  .cal-day { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .cal-day-name { font-size: 10px; color: var(--text-faint); font-weight: 500; }
+  .cal-day-num { width: 100%; aspect-ratio: 1; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; border: 0.5px solid var(--border); color: var(--text-muted); transition: all 0.12s; user-select: none; }
+  .cal-day-num:hover { background: var(--blue-light); color: var(--blue); border-color: var(--blue-mid); }
+  .cal-day-num.selected { background: var(--blue); color: white; border-color: var(--blue); font-weight: 600; }
+  .cal-day-num.weekend { color: var(--text-faint); opacity: 0.4; cursor: default; pointer-events: none; }
+  .time-slot-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 0.5px solid var(--border); flex-wrap: wrap; }
+  .time-slot-date { font-size: 13px; font-weight: 600; color: var(--text); min-width: 76px; }
+  .time-input-sm { height: 34px; width: 100px !important; font-size: 13px; }
+  .sep { font-size: 12px; color: var(--text-faint); }
+  .remove-btn { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 0.5px solid var(--border); cursor: pointer; font-size: 16px; line-height: 1; color: var(--text-muted); background: transparent; transition: all 0.12s; }
+  .remove-btn:hover { background: var(--danger-bg); color: var(--danger-text); border-color: #F09595; }
+  .no-days-msg { font-size: 13px; color: var(--text-faint); padding: 8px 0; }
+  .primary-btn { background: var(--blue); color: white; border: none; border-radius: var(--radius); padding: 0.65rem 1.5rem; font-size: 14px; font-weight: 500; cursor: pointer; transition: opacity 0.15s; font-family: inherit; }
+  .primary-btn:hover { opacity: 0.88; }
+  .primary-btn:disabled { opacity: 0.35; cursor: default; }
+  .secondary-btn { background: transparent; border: 0.5px solid var(--border-med); border-radius: var(--radius); padding: 0.6rem 1rem; font-size: 13px; cursor: pointer; color: var(--text); font-family: inherit; transition: background 0.12s; }
+  .secondary-btn:hover { background: var(--bg); }
+  .success-banner { background: var(--green-bg); border: 0.5px solid var(--green-border); border-radius: var(--radius); padding: 12px 16px; font-size: 13px; color: var(--green-text); margin-bottom: 1rem; display: none; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; }
+  .stat-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-val { font-size: 26px; font-weight: 600; color: var(--text); }
+  .filter-row { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 14px; border-radius: 99px; font-size: 12px; font-weight: 500; border: 0.5px solid var(--border-med); background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.12s; font-family: inherit; }
+  .filter-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .filter-btn.active { background: var(--blue); color: white; border-color: var(--blue); }
+  .inspector-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-top: 0.5px solid var(--border); }
+  .inspector-row:first-child { border-top: none; padding-top: 0; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; margin-top: 2px; }
+  .inspector-info { min-width: 150px; }
+  .inspector-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .inspector-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .avail-pills { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; padding-top: 2px; }
+  .avail-pill { font-size: 11px; padding: 4px 10px; border-radius: 99px; border: 0.5px solid var(--border); color: var(--text-muted); background: var(--bg); cursor: pointer; transition: all 0.12s; white-space: nowrap; font-weight: 500; }
+  .avail-pill:hover { background: var(--blue-light); color: var(--blue); border-color: var(--blue-mid); }
+  .avail-pill.booked { background: var(--blue-light); color: var(--blue); border-color: var(--blue-mid); }
+  .no-avail { font-size: 12px; color: var(--text-faint); font-style: italic; padding-top: 4px; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; align-items: center; justify-content: center; padding: 1rem; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 1.75rem; width: 420px; max-width: 100%; }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 0.2rem; }
+  .modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 1.25rem; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1rem; }
+  .mb { margin-bottom: 12px; }
+  @media (max-width: 600px) {
+    .stat-grid { grid-template-columns: repeat(2,1fr); }
+    .inspector-row { flex-wrap: wrap; }
+    .inspector-info { min-width: 120px; }
+    .cal-grid { gap: 2px; }
+    .cal-day-num { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">TDA <span>Inspections</span></div>
+  <div class="tab active" onclick="switchTab('inspector')" id="tab-inspector">Inspector portal</div>
+  <div class="tab" onclick="switchTab('admin')" id="tab-admin">Admin dashboard</div>
+</nav>
+
+<div id="inspector-view">
+  <div class="content">
+    <div class="section-title">Submit your availability</div>
+    <div class="section-sub">Select your name, pick the days you're available in the coming fortnight, then set your hours for each day.</div>
+    <div id="success-banner" class="success-banner">Availability submitted. Admin will be in touch to confirm your bookings.</div>
+    <div class="card">
+      <label class="form-label">Your name</label>
+      <select id="inspector-select" style="margin-bottom:1.25rem;">
+        <option value="">Select inspector...</option>
+        <option value="Jose Knobman|VIC">Jose Knobman — VIC</option>
+        <option value="Peter Dale|NSW">Peter Dale — NSW</option>
+        <option value="Ronia Alou|NSW">Ronia Alou — NSW</option>
+        <option value="Amy Curtis|NSW">Amy Curtis — NSW</option>
+        <option value="Jay Lankala|NSW">Jay Lankala — NSW</option>
+        <option value="Oliver Scannone|NSW">Oliver Scannone — NSW</option>
+        <option value="Matt Arcidiacono|WA">Matt Arcidiacono — WA</option>
+        <option value="Riley Jayden|QLD">Riley Jayden — QLD</option>
+        <option value="Aaron Black|QLD">Aaron Black — QLD</option>
+        <option value="Robert Lumsden|SA">Robert Lumsden — SA</option>
+        <option value="Darren Phillis|SA">Darren Phillis — SA</option>
+        <option value="John Ballingall|ACT">John Ballingall — ACT</option>
+      </select>
+      <div class="fortnight-label" id="fortnight-label"></div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="no-days-msg" id="no-days-msg">Select days above to set your available hours.</div>
+      <div id="slot-rows"></div>
+    </div>
+    <button class="primary-btn" onclick="submitAvailability()" id="submit-btn" disabled>Submit availability</button>
+  </div>
+</div>
+
+<div id="admin-view" style="display:none;">
+  <div class="content">
+    <div class="section-title">Inspector availability</div>
+    <div class="section-sub">View submitted availability and book inspection slots. Click any slot to create a booking.</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Inspectors with availability</div><div class="stat-val" id="stat-inspectors">0</div></div>
+      <div class="stat-card"><div class="stat-label">Open slots</div><div class="stat-val" id="stat-slots">0</div></div>
+      <div class="stat-card"><div class="stat-label">Bookings made</div><div class="stat-val" id="stat-booked">0</div></div>
+    </div>
+    <div class="filter-row" id="state-filters"></div>
+    <div class="card" id="admin-list"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="booking-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Book inspection</div>
+    <div class="modal-sub" id="modal-sub"></div>
+    <label class="form-label">Site address</label>
+    <input type="text" id="book-address" placeholder="e.g. 42 Collins St, Melbourne VIC 3000" class="mb" />
+    <label class="form-label">Client / property contact</label>
+    <input type="text" id="book-client" placeholder="Contact name" class="mb" />
+    <label class="form-label">Notes for inspector</label>
+    <textarea id="book-notes" rows="2" placeholder="Access instructions, key details..." class="mb"></textarea>
+    <label class="form-label">Inspection time</label>
+    <input type="time" id="book-time" class="mb" />
+    <div class="modal-actions">
+      <button class="secondary-btn" onclick="closeModal()">Cancel</button>
+      <button class="primary-btn" onclick="confirmBooking()">Confirm booking</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DAYS_SHORT = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const COLORS = [
+  {bg:'#E6F1FB',tx:'#0C447C'},{bg:'#EAF3DE',tx:'#27500A'},{bg:'#FAEEDA',tx:'#633806'},
+  {bg:'#FAECE7',tx:'#712B13'},{bg:'#FBEAF0',tx:'#72243E'},{bg:'#E1F5EE',tx:'#085041'},
+  {bg:'#EEEDFE',tx:'#3C3489'},{bg:'#FCEBEB',tx:'#791F1F'},{bg:'#F1EFE8',tx:'#444441'},
+  {bg:'#FAC775',tx:'#412402'},{bg:'#9FE1CB',tx:'#04342C'},{bg:'#B5D4F4',tx:'#042C53'},
+];
+const INSPECTORS = [
+  {name:'Jose Knobman',state:'VIC'},{name:'Peter Dale',state:'NSW'},
+  {name:'Ronia Alou',state:'NSW'},{name:'Amy Curtis',state:'NSW'},
+  {name:'Jay Lankala',state:'NSW'},{name:'Oliver Scannone',state:'NSW'},
+  {name:'Matt Arcidiacono',state:'WA'},{name:'Riley Jayden',state:'QLD'},
+  {name:'Aaron Black',state:'QLD'},{name:'Robert Lumsden',state:'SA'},
+  {name:'Darren Phillis',state:'SA'},{name:'John Ballingall',state:'ACT'},
+];
+
+let selectedDays = {};
+let submittedData = JSON.parse(localStorage.getItem('tda_availability') || '{}');
+let bookings = JSON.parse(localStorage.getItem('tda_bookings') || '{}');
+let pendingSlot = null;
+let stateFilter = 'All';
+
+function save() {
+  localStorage.setItem('tda_availability', JSON.stringify(submittedData));
+  localStorage.setItem('tda_bookings', JSON.stringify(bookings));
+}
+
+function getMonday() {
+  const d = new Date();
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  d.setDate(diff); d.setHours(0,0,0,0); return d;
+}
+
+function buildCalendar() {
+  const monday = getMonday();
+  const grid = document.getElementById('cal-grid');
+  const label = document.getElementById('fortnight-label');
+  const end = new Date(monday); end.setDate(end.getDate()+13);
+  label.textContent = `${monday.getDate()} ${MONTHS[monday.getMonth()]} — ${end.getDate()} ${MONTHS[end.getMonth()]} ${end.getFullYear()}`;
+  grid.innerHTML = '';
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(monday); d.setDate(d.getDate()+i);
+    const isWe = d.getDay()===0||d.getDay()===6;
+    const key = d.toISOString().slice(0,10);
+    const col = document.createElement('div'); col.className='cal-day';
+    const numEl = document.createElement('div');
+    numEl.className = 'cal-day-num'+(isWe?' weekend':'');
+    numEl.id = 'day-'+key;
+    numEl.textContent = d.getDate();
+    if (!isWe) numEl.onclick = () => toggleDay(key, `${d.getDate()} ${MONTHS[d.getMonth()]}`);
+    const nameEl = document.createElement('div');
+    nameEl.className = 'cal-day-name';
+    nameEl.textContent = DAYS_SHORT[i%7];
+    col.appendChild(nameEl); col.appendChild(numEl);
+    grid.appendChild(col);
+  }
+}
+
+function toggleDay(key, lbl) {
+  if (selectedDays[key]) { delete selectedDays[key]; }
+  else { selectedDays[key] = {label:lbl, start:'09:00', end:'17:00'}; }
+  const el = document.getElementById('day-'+key);
+  if (el) el.className = 'cal-day-num'+(selectedDays[key]?' selected':'');
+  renderSlots();
+}
+
+function renderSlots() {
+  const rows = document.getElementById('slot-rows');
+  const msg = document.getElementById('no-days-msg');
+  const keys = Object.keys(selectedDays).sort();
+  msg.style.display = keys.length ? 'none' : 'block';
+  rows.innerHTML = '';
+  keys.forEach(key => {
+    const d = selectedDays[key];
+    const row = document.createElement('div'); row.className='time-slot-row';
+    row.innerHTML = `<div class="time-slot-date">${d.label}</div>
+      <input type="time" class="time-input-sm" value="${d.start}" onchange="selectedDays['${key}'].start=this.value" />
+      <span class="sep">to</span>
+      <input type="time" class="time-input-sm" value="${d.end}" onchange="selectedDays['${key}'].end=this.value" />
+      <button class="remove-btn" onclick="removeDay('${key}')" title="Remove">&times;</button>`;
+    rows.appendChild(row);
+  });
+  const sel = document.getElementById('inspector-select');
+  document.getElementById('submit-btn').disabled = !(keys.length > 0 && sel.value);
+}
+
+function removeDay(key) {
+  delete selectedDays[key];
+  const el = document.getElementById('day-'+key);
+  if (el) el.className = 'cal-day-num';
+  renderSlots();
+}
+
+function submitAvailability() {
+  const sel = document.getElementById('inspector-select');
+  if (!sel.value || !Object.keys(selectedDays).length) return;
+  const [name, state] = sel.value.split('|');
+  const existing = submittedData[name] || {state};
+  submittedData[name] = {...existing, state};
+  Object.keys(selectedDays).forEach(k => { submittedData[name][k] = {...selectedDays[k]}; });
+  save();
+  selectedDays = {};
+  buildCalendar();
+  renderSlots();
+  const b = document.getElementById('success-banner');
+  b.style.display='block';
+  setTimeout(()=>b.style.display='none', 4000);
+}
+
+function buildStateFilters() {
+  const states = ['All', ...new Set(INSPECTORS.map(i=>i.state).sort())];
+  document.getElementById('state-filters').innerHTML = states.map(s =>
+    `<button class="filter-btn${s===stateFilter?' active':''}" onclick="setFilter('${s}')">${s}</button>`
+  ).join('');
+}
+
+function setFilter(s) { stateFilter=s; buildStateFilters(); buildAdminView(); }
+
+function buildAdminView() {
+  const list = document.getElementById('admin-list');
+  list.innerHTML = '';
+  const inspectors = INSPECTORS.filter(i => stateFilter==='All'||i.state===stateFilter);
+  inspectors.forEach((insp, idx) => {
+    const {name, state} = insp;
+    const globalIdx = INSPECTORS.findIndex(i=>i.name===name);
+    const c = COLORS[globalIdx % COLORS.length];
+    const initials = name.split(' ').map(w=>w[0]).join('').slice(0,2);
+    const data = submittedData[name];
+    const days = data ? Object.keys(data).filter(k=>k!=='state').sort() : [];
+    const pillsHtml = days.length
+      ? days.map(key => {
+          const d = data[key];
+          const bkey = `${name}-${key}`;
+          const isBooked = !!bookings[bkey];
+          return `<button class="avail-pill${isBooked?' booked':''}" onclick="openBooking('${name}','${key}','${d.label}','${d.start}','${d.end}')">${d.label} ${d.start}–${d.end}${isBooked?' ✓':''}</button>`;
+        }).join('')
+      : `<div class="no-avail">No availability submitted yet</div>`;
+    const row = document.createElement('div'); row.className='inspector-row';
+    row.innerHTML = `<div class="avatar" style="background:${c.bg};color:${c.tx};">${initials}</div>
+      <div class="inspector-info"><div class="inspector-name">${name}</div><div class="inspector-meta">${state} &middot; ${days.length} day${days.length!==1?'s':''} available</div></div>
+      <div class="avail-pills">${pillsHtml}</div>`;
+    list.appendChild(row);
+  });
+  updateStats();
+}
+
+function updateStats() {
+  const names = Object.keys(submittedData);
+  let slots = 0;
+  names.forEach(n => { slots += Object.keys(submittedData[n]).filter(k=>k!=='state').length; });
+  const booked = Object.keys(bookings).length;
+  document.getElementById('stat-inspectors').textContent = names.length;
+  document.getElementById('stat-slots').textContent = Math.max(0, slots - booked);
+  document.getElementById('stat-booked').textContent = booked;
+}
+
+function openBooking(name, key, lbl, start, end) {
+  pendingSlot = {name, key};
+  document.getElementById('modal-title').textContent = `Book ${name}`;
+  document.getElementById('modal-sub').textContent = `${lbl} · Available ${start} – ${end}`;
+  document.getElementById('book-time').value = start;
+  document.getElementById('book-address').value = bookings[`${name}-${key}`]?.address || '';
+  document.getElementById('book-client').value = bookings[`${name}-${key}`]?.client || '';
+  document.getElementById('book-notes').value = bookings[`${name}-${key}`]?.notes || '';
+  document.getElementById('booking-modal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('booking-modal').classList.remove('open'); pendingSlot=null; }
+
+function confirmBooking() {
+  if (!pendingSlot) return;
+  bookings[`${pendingSlot.name}-${pendingSlot.key}`] = {
+    address: document.getElementById('book-address').value,
+    client: document.getElementById('book-client').value,
+    notes: document.getElementById('book-notes').value,
+    time: document.getElementById('book-time').value,
+  };
+  save();
+  closeModal();
+  buildAdminView();
+}
+
+function switchTab(tab) {
+  document.getElementById('inspector-view').style.display = tab==='inspector'?'block':'none';
+  document.getElementById('admin-view').style.display = tab==='admin'?'block':'none';
+  document.getElementById('tab-inspector').className = 'tab'+(tab==='inspector'?' active':'');
+  document.getElementById('tab-admin').className = 'tab'+(tab==='admin'?' active':'');
+  if (tab==='admin') { buildStateFilters(); buildAdminView(); }
+}
+
+document.getElementById('inspector-select').addEventListener('change', renderSlots);
+document.getElementById('booking-modal').addEventListener('click', function(e) { if(e.target===this) closeModal(); });
+
+buildCalendar();
+updateStats();
+</script>
+</body>
+</html>
